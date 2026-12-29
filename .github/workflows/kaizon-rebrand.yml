@@ -1,0 +1,36 @@
+name: KAIZON Rebrand
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  rebrand:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rename to KAIZON
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          app = pathlib.Path("app_pojavlauncher")
+          changed = 0
+          def save(p, old, new):
+              global changed
+              if new != old:
+                  p.write_text(new, "utf-8"); changed += 1; print("changed", p)
+          for p in app.glob("src/main/res/values*/strings.xml"):
+              s = p.read_text("utf-8")
+              save(p, s, re.sub(r">[^<]*<", lambda m: m[0].replace("Amethyst", "KAIZON"), s))
+          for p in app.glob("build.gradle"):
+              s = p.read_text("utf-8")
+              save(p, s, "".join(l.replace("Amethyst", "KAIZON") if "app_name" in l else l for l in s.splitlines(True)))
+          if not changed:
+              raise SystemExit("No name found to change")
+          PY
+      - name: Show colors (for the next step)
+        run: cat app_pojavlauncher/src/main/res/values*/colors.xml
+      - name: Save
+        run: |
+          git config user.name "kaizon-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git commit -am "Rebrand to KAIZON"
+          git push
